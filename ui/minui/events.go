@@ -19,6 +19,7 @@ const (
 	EventTypeElementFocus      event.EventType = "ui.element.focus"
 	EventTypeElementBlur       event.EventType = "ui.element.blur"
 	EventTypeElementHover      event.EventType = "ui.element.hover"
+	EventTypeSliderChange      event.EventType = "ui.slider.change"
 	EventTypeToggleChange      event.EventType = "ui.toggle.change"
 	EventTypeTreeViewSelect    event.EventType = "ui.treeview.select"
 	EventTypeTreeViewToggle    event.EventType = "ui.treeview.toggle"

@@ -164,6 +164,47 @@ On/off switch:
 toggle := minui.NewToggle("music-toggle", "Music")
 ```
 
+### Slider
+
+Draggable value control, rendered as an optional label, a track with a filled
+portion and a thumb, and an optional numeric readout.
+
+```go
+s := minui.NewLabeledSlider("gravity", "gravity", 0, 20)
+s.SetValue(9.81)
+s.OnChange = func(v float64) { world.Gravity = v }
+// Event type: "ui.slider.change"
+```
+
+For live tuning, `Bind` ties the slider directly to a float and skips the
+handler entirely. The binding is two-way: dragging writes through immediately,
+and a value changed elsewhere is picked up on the next `Update`.
+
+```go
+minui.NewLabeledSlider("quad-perp", "quad perp", 0, 2000).Bind(&params.QuadPerp)
+```
+
+| Field | Meaning |
+|-------|---------|
+| `Min`, `Max`, `Value` | The range and current value. `Value` is always clamped into range. |
+| `Step` | Quantises the value. Zero (default) is continuous. |
+| `Label`, `LabelWidth` | Text drawn in the left gutter. `LabelWidth` is 0 unless created via `NewLabeledSlider`. |
+| `ShowValue`, `ValueWidth`, `ValueFormat` | Numeric readout in the right gutter. Format defaults to `%.4g`. |
+| `LiveEvents` | Queue an event on every change during a drag, not just on release. |
+| `OnChange` | Fires on every value change, including each drag frame and `SetValue`. |
+
+`SliderChangeEvent` is queued on release rather than every frame — a slider
+dragged across its range would otherwise queue hundreds of events per second.
+Use `OnChange` or `Bind` for continuous response, or set `LiveEvents` to opt in.
+As with the other quiet setters, `SetValue` fires `OnChange` but emits no event:
+an event means the *user* moved the control.
+
+Once grabbed, the thumb keeps tracking the cursor even when it leaves the
+widget, and the grab area is the full widget height rather than the 6px track.
+
+Sprite theming uses `Theme.Slider.Track` and `Theme.Slider.Thumb`; both must be
+set (`HasSliderSprites()`) or the slider falls back to vector rendering.
+
 ### ProgressBar
 
 ```go
@@ -347,6 +388,7 @@ All UI events are dispatched through the queued event system. Common event types
 | `ui.button.click` | Button press |
 | `ui.textinput.change` | Text input value change |
 | `ui.listbox.select` | List item selection |
+| `ui.slider.change` | Slider released after a drag (or every change, with `LiveEvents`) |
 | `ui.modal.close` | Modal closed |
 | `ui.tabpanel.change` | Tab switch |
 | `ui.treeview.select` | Tree node selection |

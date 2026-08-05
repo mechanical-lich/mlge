@@ -100,6 +100,13 @@ func (t *Theme) HasToggleSprites() bool {
 	return t.HasSprites() && t.Toggle != nil
 }
 
+// HasSliderSprites returns true if the theme has both slider sprite
+// coordinates. Both are required: a sprite track with a vector thumb (or the
+// reverse) looks worse than either done consistently.
+func (t *Theme) HasSliderSprites() bool {
+	return t.HasSprites() && t.Slider != nil && t.Slider.Track != nil && t.Slider.Thumb != nil
+}
+
 // HasScrollingTextAreaSprites returns true if the theme has scrolling text area sprite coordinates
 func (t *Theme) HasScrollingTextAreaSprites() bool {
 	return t.HasSprites() && t.ScrollingTextArea != nil
