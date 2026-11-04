@@ -19,8 +19,12 @@ var (
 	// Stroke-specific reusable buffers
 	rrStrokeVertices []ebiten.Vertex
 	rrStrokeIndices  []uint16
-	rrStrokeOp       = &ebiten.DrawTrianglesOptions{AntiAlias: true}
-	rrStrokeOptions  = &vector.StrokeOptions{LineJoin: vector.LineJoinRound, LineCap: vector.LineCapRound}
+	// Since Ebiten 2.9, AppendVerticesAndIndicesForStroke returns a fan over the
+	// stroke outline that renders as a ring only with a stencil fill rule. The
+	// default (FillAll) fills the whole shape, so every rounded border painted
+	// over the element it framed.
+	rrStrokeOp      = &ebiten.DrawTrianglesOptions{AntiAlias: true, FillRule: ebiten.NonZero}
+	rrStrokeOptions = &vector.StrokeOptions{LineJoin: vector.LineJoinRound, LineCap: vector.LineCapRound}
 
 	// Reusable DrawImageOptions for sprite/9-slice rendering
 	spriteOp ebiten.DrawImageOptions
@@ -538,6 +542,7 @@ func DrawRoundedRectStroke(screen *ebiten.Image, bounds Rect, radius int, stroke
 	}
 
 	rrStrokeOp.AntiAlias = true
+	rrStrokeOp.FillRule = ebiten.NonZero
 	rrStrokeOp.ColorScaleMode = ebiten.ColorScaleModePremultipliedAlpha
 	screen.DrawTriangles(rrStrokeVertices, rrStrokeIndices, getWhitePixel(), rrStrokeOp)
 }

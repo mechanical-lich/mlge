@@ -334,7 +334,7 @@ func (pm *PopupMenu) Draw(screen *ebiten.Image) {
 			}
 			colorImg := ebiten.NewImage(1, 1)
 			colorImg.Fill(separatorColor)
-			screen.DrawTriangles(vertices, indices, colorImg, &ebiten.DrawTrianglesOptions{})
+			screen.DrawTriangles(vertices, indices, colorImg, &ebiten.DrawTrianglesOptions{FillRule: ebiten.NonZero})
 			continue
 		}
 
