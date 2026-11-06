@@ -1,0 +1,6 @@
+{
+  "guest": ".",
+  "scripts": "vmtest/scripts",
+  "out": "vmtest/out",
+  "check_symbols": ["main.hook.State"]
+}

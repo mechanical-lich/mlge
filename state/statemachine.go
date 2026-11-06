@@ -37,3 +37,12 @@ func (s *StateMachine) PopCurrentState() {
 	s.states = append(s.states[:s.currentState], s.states[s.currentState+1:]...)
 	s.currentState = len(s.states) - 1
 }
+
+// Current returns the state that Update and Draw run next, or nil when the
+// machine is empty. Right after a state pushes another, it is the new one.
+func (s *StateMachine) Current() StateInterface {
+	if s.currentState < 0 || s.currentState >= len(s.states) {
+		return nil
+	}
+	return s.states[s.currentState]
+}

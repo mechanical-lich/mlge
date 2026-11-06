@@ -127,12 +127,7 @@ func (m *Modal) Update() {
 
 	mx, my := ebiten.CursorPosition()
 
-	closeBtnBounds := Rect{
-		X:      absX + m.bounds.Width - 28,
-		Y:      absY + 4,
-		Width:  24,
-		Height: 22,
-	}
+	closeBtnBounds := m.closeRectAt(absX, absY)
 
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		if titleBarBounds.Contains(mx, my) && !(m.Closeable && closeBtnBounds.Contains(mx, my)) {
@@ -393,12 +388,7 @@ func (m *Modal) Draw(screen *ebiten.Image) {
 
 // drawCloseButton draws the close button, using sprites if available
 func (m *Modal) drawCloseButton(screen *ebiten.Image, absX, absY int, theme *Theme) {
-	closeBtnBounds := Rect{
-		X:      absX + m.bounds.Width - 28,
-		Y:      absY + 4,
-		Width:  24,
-		Height: 22,
-	}
+	closeBtnBounds := m.closeRectAt(absX, absY)
 
 	closeBtnColor := color.RGBA{200, 80, 80, 255}
 	mx, my := ebiten.CursorPosition()

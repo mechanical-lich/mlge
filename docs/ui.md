@@ -379,6 +379,16 @@ File browser dialog:
 fileModal := minui.NewFileModal("file-browser", "Open File", 500, 400, minui.FileModalLoad)
 ```
 
+## Element rects
+
+For tutorials, highlights and [vmtest](vmtest.md) targets, without re-deriving
+layout: `VisibleRect(el)` (screen rect; false if `el` or an ancestor is hidden,
+or the rect is empty), `FindIn(root, id)` (depth first, root included),
+`GUI.FindElement(id)` (elements, then modals; `FindElementByID` searches
+elements only), `GUI.Modals()`, `ListBox.RowRect(i)` (scroll-aware; false when
+the row is out of view), `ListBox.ScrollTo(i)`, `ListBox.ItemHeight()`,
+`TabBar.TabRect(id)`, `TabPanel.TabRect(id)`, `Modal.CloseRect()`.
+
 ## UI Events
 
 All UI events are dispatched through the queued event system. Common event types:

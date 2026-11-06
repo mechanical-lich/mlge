@@ -91,3 +91,24 @@ func TestStatePushesNewState(t *testing.T) {
 	sm.Update()
 	assert.Equal(t, "Updated", s2.Value, "Failed to update state 2 data")
 }
+
+func TestStateMachineCurrent(t *testing.T) {
+	sm := &StateMachine{}
+	assert.Nil(t, sm.Current(), "empty")
+
+	a := &TestState{Value: "a"}
+	sm.PushState(a)
+	assert.Same(t, a, sm.Current())
+
+	b := &TestState{Value: "b"}
+	a.UpdateFunc = func() StateInterface { return b }
+	sm.Update()
+	assert.Same(t, b, sm.Current(), "after a push from Update, the pushed state")
+
+	b.IsDone = true
+	sm.Update()
+	assert.Same(t, a, sm.Current(), "after a pop, the one below")
+
+	sm.PopCurrentState()
+	assert.Nil(t, sm.Current(), "empty again")
+}

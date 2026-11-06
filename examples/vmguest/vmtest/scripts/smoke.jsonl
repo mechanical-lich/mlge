@@ -1,0 +1,16 @@
+{"name":"smoke","format":1}
+# Click the button by target, pick a list row, screenshot, relaunch (fresh
+# process: the counter is back to 0), then quit through a debug command.
+{"op":"wait","ticks":2}
+{"op":"assert","path":"counter","eq":0}
+{"op":"click","target":"ui:inc"}
+{"op":"wait_until","path":"counter","eq":1,"max_ticks":10}
+{"op":"click","target":"row:2"}
+{"op":"wait_until","path":"picked","eq":"Cherry","max_ticks":10}
+{"op":"screenshot","name":"clicked"}
+{"op":"relaunch"}
+{"op":"wait","ticks":2}
+{"op":"assert","path":"counter","eq":0}
+{"op":"screenshot","name":"relaunched"}
+{"op":"debug","cmd":"quit"}
+{"op":"expect_exit","max_ticks":60}

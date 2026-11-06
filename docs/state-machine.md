@@ -38,6 +38,7 @@ type StateMachine struct{}
 |--------|-----------|-------------|
 | `PushState` | `(state StateInterface)` | Push a new state onto the stack |
 | `PopCurrentState` | `()` | Remove the top state |
+| `Current` | `() StateInterface` | The state Update and Draw run next (nil when empty); right after a push, the pushed state. [vmtest](vmtest.md) hooks use it as the current screen |
 | `Update` | `()` | Updates the top state; handles push/pop transitions |
 | `Draw` | `(screen *ebiten.Image)` | Draws the top state |
 

@@ -29,6 +29,7 @@ MLGE is a Go library that provides a collection of game development systems buil
 - **Dice Rolling** -- Tabletop-style dice expression parser
 - **Utility Functions** -- Math, geometry, and drawing helpers
 - **Client/Server Architecture** -- Quake-style simulation/render split with transport abstraction
+- **VM Play-Testing** -- Drive the real game headlessly from scripts as an Ebitengine VM guest
 
 ## Packages
 
@@ -52,6 +53,7 @@ MLGE is a Go library that provides a collection of game development systems buil
 | [`transport`](transport.md) | Client/server transport abstraction (commands and snapshots) |
 | [`simulation`](simulation.md) | Server-side authoritative game loop at fixed tick rate |
 | [`client`](client.md) | Client-side presentation layer (Ebitengine integration) |
+| [`vmtest`](vmtest.md) | Scripted headless play-testing of a game as an Ebitengine VM guest |
 
 ## Installation
 
