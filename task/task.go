@@ -10,6 +10,30 @@ import (
 
 type TaskAction string
 
+// StopDelay is how long a stopped task (Stop) is kept from being handed out
+// again, by the task clock (see SetClock).
+var StopDelay = 5 * time.Second
+
+// clock is the task clock: what Stop, ReQueue and the stop delay read the
+// time from. It is the wall clock unless a game sets its own.
+var clock = time.Now
+
+// SetClock sets the task clock, which stamps stopped and re-queued tasks and
+// times the stop delay. A game whose simulation can run faster than real
+// time (headless tests, fast-forward) should give it game time, so a stopped
+// task waits the same number of game ticks every run; on the wall clock it
+// waits however many ticks fit in StopDelay of real time, which depends on
+// CPU load. nil restores the wall clock.
+func SetClock(now func() time.Time) {
+	if now == nil {
+		now = time.Now
+	}
+	clock = now
+}
+
+// Now is the task clock's time, for stamping a new task's Created.
+func Now() time.Time { return clock() }
+
 type Task struct {
 	X               int
 	Y               int
@@ -37,14 +61,14 @@ func (t *Task) Stop() {
 	t.InProgress = false
 	t.Escalated = false
 	t.ManuallyStopped = true
-	t.Created = time.Now()
+	t.Created = clock()
 }
 
 // ReQueue puts the task back in the queue without the restart delay
 func (t *Task) ReQueue() {
 	t.InProgress = false
 	t.Escalated = false
-	t.Created = time.Now()
+	t.Created = clock()
 }
 
 // Mark a task as complete.  Completed tasks get automatically cleaned up.
@@ -89,9 +113,11 @@ func (ts *TaskScheduler) ClearTasks() {
 	ts.tasks = []*Task{}
 }
 
-// Sort tasks by creation date by prioritize escalated tasks.
+// Sort tasks by creation date by prioritize escalated tasks. Tasks created at
+// the same time keep their order, so the queue is the same every run (a game
+// clock stamps every task of one tick alike).
 func (ts *TaskScheduler) SortTasks() {
-	sort.Slice(ts.tasks, func(i, j int) bool {
+	sort.SliceStable(ts.tasks, func(i, j int) bool {
 		if ts.tasks[i].Escalated != ts.tasks[j].Escalated {
 			return ts.tasks[i].Escalated
 		}
@@ -133,7 +159,7 @@ func (ts *TaskScheduler) PeekClosestNextTask(x, y, z int, allowed_tasks ...TaskA
 		return nil
 	}
 
-	now := time.Now()
+	now := clock()
 	var closestTask *Task
 	minDist := int(^uint(0) >> 1) // Max int
 
@@ -141,8 +167,8 @@ func (ts *TaskScheduler) PeekClosestNextTask(x, y, z int, allowed_tasks ...TaskA
 		if (len(allowed_tasks) == 0 || slices.Contains(allowed_tasks, task.Action)) &&
 			!task.Completed && !task.InProgress {
 
-			// Only allow manually stopped tasks if 5 seconds have passed since their creation
-			if task.ManuallyStopped && now.Sub(task.Created) < 5*time.Second {
+			// Only allow manually stopped tasks once StopDelay has passed since they were stopped
+			if task.ManuallyStopped && now.Sub(task.Created) < StopDelay {
 				continue
 			}
 
@@ -167,7 +193,7 @@ func (ts *TaskScheduler) PeekNextTask(allowed_tasks ...TaskAction) *Task {
 		return nil
 	}
 
-	now := time.Now()
+	now := clock()
 
 	for i := 0; i < len(ts.tasks); i++ {
 		task := ts.tasks[i]
@@ -175,8 +201,8 @@ func (ts *TaskScheduler) PeekNextTask(allowed_tasks ...TaskAction) *Task {
 		if (len(allowed_tasks) == 0 || slices.Contains(allowed_tasks, task.Action)) &&
 			!task.Completed && !task.InProgress {
 
-			// Only allow manually stopped tasks if 5 seconds have passed since their creation
-			if task.ManuallyStopped && now.Sub(task.Created) < 5*time.Second {
+			// Only allow manually stopped tasks once StopDelay has passed since they were stopped
+			if task.ManuallyStopped && now.Sub(task.Created) < StopDelay {
 				continue
 			}
 

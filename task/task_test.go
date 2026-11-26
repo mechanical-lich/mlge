@@ -197,3 +197,52 @@ func TestTaskScheduler_PeekClosestNextTask_ManuallyStopped(t *testing.T) {
 	peeked = ts.PeekClosestNextTask(0, 0, 0)
 	assert.Equal(t, task2, peeked, "Expected manually stopped task2")
 }
+
+// A stopped task waits StopDelay on the task clock, not the wall clock: with
+// a game clock it comes back after the same game time every run, however
+// fast the simulation runs.
+func TestStopDelayFollowsTheClock(t *testing.T) {
+	now := time.Unix(1000, 0)
+	SetClock(func() time.Time { return now })
+	defer SetClock(nil)
+
+	ts := &TaskScheduler{}
+	task := &Task{Action: PickupAction, Created: Now()}
+	ts.AddTask(task)
+	got := ts.GetNextTask()
+	assert.Equal(t, task, got)
+	got.Stop()
+	assert.Nil(t, ts.PeekNextTask(), "a just-stopped task is handed out again")
+
+	now = now.Add(StopDelay - time.Millisecond)
+	assert.Nil(t, ts.PeekNextTask(), "a stopped task came back before StopDelay")
+	assert.Nil(t, ts.PeekClosestNextTask(0, 0, 0), "a stopped task came back before StopDelay")
+
+	now = now.Add(time.Millisecond)
+	assert.Equal(t, task, ts.PeekNextTask(), "a stopped task did not come back after StopDelay")
+	assert.Equal(t, task, ts.PeekClosestNextTask(0, 0, 0))
+}
+
+// Tasks stamped alike (the same tick of a game clock) keep the order they
+// were added in, every time the queue is sorted.
+func TestSortKeepsTiesInOrder(t *testing.T) {
+	now := time.Unix(1000, 0)
+	ts := &TaskScheduler{}
+	var added []*Task
+	for i := range 50 {
+		task := &Task{X: i, Action: PickupAction, Created: now}
+		added = append(added, task)
+		ts.AddTask(task)
+	}
+	for range 5 {
+		ts.SortTasks()
+		assert.Equal(t, added, ts.GetTasks())
+	}
+}
+
+// SetClock(nil) goes back to the wall clock.
+func TestSetClockNilIsTheWallClock(t *testing.T) {
+	SetClock(func() time.Time { return time.Unix(0, 0) })
+	SetClock(nil)
+	assert.WithinDuration(t, time.Now(), Now(), time.Second)
+}
