@@ -151,16 +151,21 @@ func (t *Tooltip) updatePosition() {
 // Update updates the tooltip state
 func (t *Tooltip) Update() {
 	mx, my := ebiten.CursorPosition()
+	t.update(mx, my)
+}
+
+// update is Update with the cursor at (mx, my). A target that is hidden, or
+// whose ancestor is hidden (a page of a TabPanel that is not chosen, a closed
+// Modal), is never hovered, though its rectangle is still under the cursor.
+func (t *Tooltip) update(mx, my int) {
 	t.mouseX = mx
 	t.mouseY = my
 
 	// Check if target is hovered
 	if t.targetElement != nil {
-		targetBounds := t.targetElement.GetBounds()
-		tpx, tpy := t.targetElement.GetAbsolutePosition()
-
-		isHovering := mx >= tpx && mx < tpx+targetBounds.Width &&
-			my >= tpy && my < tpy+targetBounds.Height
+		r, ok := VisibleRect(t.targetElement)
+		isHovering := ok && mx >= r.X && mx < r.X+r.Width &&
+			my >= r.Y && my < r.Y+r.Height
 
 		if isHovering {
 			t.hoverFrames++

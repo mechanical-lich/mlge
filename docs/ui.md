@@ -358,10 +358,12 @@ Children placed inside a `ScrollPanel` continue to report correct hit-test coord
 
 ```go
 tooltipManager := minui.NewTooltipManager()
-tooltip := minui.NewTooltip("btn-tooltip")
-tooltip.SetText("Click to submit")
-tooltipManager.Register(button, tooltip)
+tooltipManager.Register(button, "Submit", "Click to submit", nil) // title, text, icon
 ```
+
+A tooltip shows only while its target and every ancestor are visible: a row
+on a `TabPanel` page that is not chosen, or in a hidden `Modal`, is not
+hovered even though its rectangle is under the cursor.
 
 ### ResourceBar
 
