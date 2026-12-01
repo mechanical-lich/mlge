@@ -116,3 +116,72 @@ func WritePNG(path string, img image.Image) error {
 	}
 	return f.Close()
 }
+
+// Recording writes a run's frames as NNNNNN.png (from 000001), the numbering
+// ffmpeg's image2 demuxer reads with -i DIR/%06d.png. PNG encoding runs on a
+// small pool so a long recording costs little more than the run.
+type Recording struct {
+	Path string
+
+	n    int
+	jobs chan recJob
+	wg   sync.WaitGroup
+	mu   sync.Mutex
+	err  error
+}
+
+type recJob struct {
+	path string
+	img  image.Image
+}
+
+// NewRecording creates (and empties of frames) a recording directory.
+func NewRecording(path string) (*Recording, error) {
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		return nil, err
+	}
+	old, _ := filepath.Glob(filepath.Join(path, "*.png"))
+	for _, f := range old {
+		_ = os.Remove(f)
+	}
+	r := &Recording{Path: path, jobs: make(chan recJob, 64)}
+	for i := 0; i < 4; i++ {
+		r.wg.Add(1)
+		go func() {
+			defer r.wg.Done()
+			for j := range r.jobs {
+				if err := WritePNG(j.path, j.img); err != nil {
+					r.mu.Lock()
+					if r.err == nil {
+						r.err = err
+					}
+					r.mu.Unlock()
+				}
+			}
+		}()
+	}
+	return r, nil
+}
+
+// Write queues the next frame. It reports the first write error seen so far.
+func (r *Recording) Write(img image.Image) error {
+	r.mu.Lock()
+	err := r.err
+	r.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	r.n++
+	r.jobs <- recJob{path: filepath.Join(r.Path, fmt.Sprintf("%06d.png", r.n)), img: img}
+	return nil
+}
+
+// Frames is the number of frames written.
+func (r *Recording) Frames() int { return r.n }
+
+// Close waits for queued frames and reports the first write error.
+func (r *Recording) Close() error {
+	close(r.jobs)
+	r.wg.Wait()
+	return r.err
+}

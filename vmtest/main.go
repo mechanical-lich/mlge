@@ -63,6 +63,7 @@ type runFlags struct {
 	out        string
 	frameEvery int
 	full       bool
+	record     bool
 	repo       string
 	cfg        Config
 }
@@ -71,6 +72,7 @@ func (f *runFlags) register(fs *flag.FlagSet) {
 	fs.StringVar(&f.label, "label", "", "run label (default: short git hash)")
 	fs.StringVar(&f.out, "out", "", "output directory (default <out>/<script>/<label>, out from vmtest.json)")
 	fs.IntVar(&f.frameEvery, "frame-every", -1, "render a discarded frame every N ticks of a wait (1 = real-play pacing)")
+	fs.BoolVar(&f.record, "record", false, "also write every rendered frame of the run to <out>/rec/NNNNNN.png (a frame per tick unless -frame-every says otherwise), for a video")
 	fs.BoolVar(&f.full, "full", false, "write frames at physical size instead of the logical screen size")
 	fs.StringVar(&f.repo, "repo", ".", "repository root (holds vmtest.json)")
 }

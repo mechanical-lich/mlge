@@ -369,3 +369,73 @@ func TestParseRejectsNewerFormat(t *testing.T) {
 		t.Errorf("format 2: %v", err)
 	}
 }
+
+func TestRecord(t *testing.T) {
+	f := &fakeSession{}
+	s, _ := Parse(strings.NewReader(`{"op":"wait","ticks":3}
+{"op":"key","key":"Space"}`))
+	n := 0
+	r := &Runner{S: f, Out: &memOut{}, Record: func(image.Image) error { n++; return nil }}
+	if err := r.Run(s); err != nil {
+		t.Fatal(err)
+	}
+	// 3 wait ticks, 1 hold, 2 after release; the key's own render is skipped.
+	if n != 6 {
+		t.Errorf("recorded %d frames, want 6", n)
+	}
+	for _, c := range f.calls {
+		if c == "frame false" {
+			t.Errorf("discarded frame while recording: %v", f.calls)
+			break
+		}
+	}
+}
+
+func TestRecordingFiles(t *testing.T) {
+	dir := t.TempDir()
+	rec, err := NewRecording(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 3; i++ {
+		if err := rec.Write(image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := rec.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := filepath.Glob(filepath.Join(dir, "*.png"))
+	if len(got) != 3 || filepath.Base(got[2]) != "000003.png" {
+		t.Errorf("files %v", got)
+	}
+}
+
+func TestRecordOp(t *testing.T) {
+	f := &fakeSession{}
+	s, err := Parse(strings.NewReader(`{"op":"record","on":false}
+{"op":"wait","ticks":5}
+{"op":"record","on":true,"every":2}
+{"op":"wait","ticks":6}
+{"op":"record","every":0}
+{"op":"wait","ticks":2}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	r := &Runner{S: f, Out: &memOut{}, Record: func(image.Image) error { n++; return nil }}
+	if err := r.Run(s); err != nil {
+		t.Fatal(err)
+	}
+	// Paused: none; every 2 over 6 ticks: 3; back to per tick: 2.
+	if n != 5 {
+		t.Errorf("recorded %d frames, want 5", n)
+	}
+	// Without Record the op is a no-op and the script still runs.
+	if err := (&Runner{S: &fakeSession{}, Out: &memOut{}}).Run(s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Parse(strings.NewReader(`{"op":"record"}`)); err == nil {
+		t.Error("record with neither on nor every parsed")
+	}
+}

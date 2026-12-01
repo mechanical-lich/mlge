@@ -88,6 +88,19 @@ func play(f runFlags, arg string, after func(Session) error) (*Result, error) {
 		binary: bin, guestLog: guestLog, dir: dir, screen: f.cfg.Screen, full: f.full,
 	})
 	runner := &Runner{S: h2, Out: dir, FrameEvery: frameEvery}
+	if f.record {
+		rec, err := NewRecording(filepath.Join(f.out, "rec"))
+		if err != nil {
+			return nil, err
+		}
+		defer rec.Close()
+		runner.Record = rec.Write
+		fps := 60
+		if frameEvery > 1 {
+			fps = 60 / frameEvery
+		}
+		dir.Logf("recording to %s at %d fps (ffmpeg -framerate %d -i %s/%%06d.png ...)", rec.Path, fps, fps, rec.Path)
+	}
 
 	start := time.Now()
 	if err := h2.launch(); err != nil {

@@ -72,6 +72,12 @@ type Step struct {
 	// stored by save_as.
 	EqSaved string `json:"eq_saved,omitempty"`
 	NeSaved string `json:"ne_saved,omitempty"`
+	// On and Every steer a -record run (op record): On false pauses the
+	// recording, true resumes it; Every records one frame per N ticks from
+	// here (a time-lapse; 0 goes back to the run's own rate).
+	On    *bool `json:"on,omitempty"`
+	Every int   `json:"every,omitempty"`
+
 	// SaveAs stores the whole state under a name (op save_as).
 	SaveAs string `json:"save_as,omitempty"`
 
@@ -218,6 +224,11 @@ func (st *Step) Validate() error {
 		return need(st.Cmd != "", "cmd required")
 	case "relaunch":
 		return nil
+	case "record":
+		if err := need(st.On != nil || st.has["every"], "on or every required"); err != nil {
+			return err
+		}
+		return need(st.Every >= 0, "every must be >= 0")
 	case "expect_exit":
 		if st.Key != "" {
 			if _, err := ParseKey(st.Key); err != nil {

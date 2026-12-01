@@ -72,7 +72,7 @@ one-screen example with a 50-line hook.
 ## Running
 
 ```bash
-go tool vmtest run [-label L] [-out DIR] [-frame-every N] [-full] SCRIPT
+go tool vmtest run [-label L] [-out DIR] [-frame-every N] [-full] [-record] SCRIPT
 go tool vmtest targets SCRIPT        # play it, then list every target that resolves at its end
 go tool vmtest diff SCRIPT A B       # compare two labelled runs (or: diff DIR_A DIR_B)
 go tool vmtest check                 # prove release builds carry no guest code
@@ -82,7 +82,11 @@ go tool vmtest check                 # prove release builds carry no guest code
 `.jsonl` file. `-label` defaults to the short git hash. `-frame-every N`
 renders a discarded frame every N ticks of a wait (`1` is real-play pacing).
 `-full` writes frames at the display's physical size instead of the logical
-size. Every command takes `-repo DIR` (default `.`), the directory holding
+size. `-record` also writes every frame the run renders to
+`<out>/<script>/<label>/rec/NNNNNN.png`, one per tick (60 fps) unless
+`-frame-every` sets a coarser rate, so ffmpeg can make a video of it
+(`ffmpeg -framerate 60 -i rec/%06d.png ...`); the script's `record` op pauses
+it for setup and sets time-lapse stretches. Every command takes `-repo DIR` (default `.`), the directory holding
 `vmtest.json`. Exit status is 0 when every step passed.
 
 ### Make targets
@@ -183,6 +187,7 @@ tick count, never seconds.
 | `save_as` | `name` | Keep the current state under a name |
 | `debug` | `cmd` | Run a game debug command (`Hook.Debug`) |
 | `relaunch` | | Close the game and start it again in the same sandbox (saves survive) |
+| `record` | `on` and/or `every` | Under `-record`: `on: false` pauses the recording, `on: true` resumes it; `every: N` records one frame per N ticks from here (a time-lapse), `every: 0` goes back to the run's rate. Without `-record` it does nothing |
 | `expect_exit` | `max_ticks`, optional `key` | Press the key, then require the game to exit with status 0 (by `os.Exit(0)` or `ebiten.Termination`) |
 
 Comparisons: `eq`, `ne`, `gte`, `lte`, `contains` (substring, list element or
@@ -222,6 +227,7 @@ names, never new ops.
 |---|---|
 | `0001_<name>.png`, … | One frame per `screenshot`, numbered in order, at logical size, so pixel (x, y) is click coordinate (x, y) |
 | `state_0001.json`, … | The guest's state at that frame |
+| `rec/NNNNNN.png` | Under `-record`: every recorded frame, from `000001` |
 | `NNNN_FAIL.png` | Taken when a step fails, with its state file |
 | `log.txt` | Every step with its tick and timing; on failure, every target that resolves at that moment |
 | `guest.log` | The game's stdout and stderr; a panic here fails the run |

@@ -59,10 +59,19 @@ type Runner struct {
 	Out Output
 	// FrameEvery renders a discarded frame every N ticks of a wait (0: none).
 	FrameEvery int
+	// Record, when set, receives every frame ticks renders (one per
+	// FrameEvery ticks, or per tick when FrameEvery is 0), in order: a
+	// video of the run. Input steps' own frames are not repeated. The
+	// script's record op pauses and resumes it and sets a time-lapse rate;
+	// without Record that op does nothing.
+	Record func(img image.Image) error
 
-	tick   int
-	frames int
-	saved  map[string]map[string]any
+	tick       int
+	recordedAt int
+	recPaused  bool
+	recEvery   int
+	frames     int
+	saved      map[string]map[string]any
 	// Timings for the report.
 	TickTime  time.Duration
 	FrameTime time.Duration
@@ -141,9 +150,18 @@ func describe(st Step) string {
 	return ""
 }
 
-// ticks advances n ticks, rendering a discarded frame every FrameEvery.
+// ticks advances n ticks, rendering a discarded frame every FrameEvery (or,
+// when recording, a kept one handed to Record).
 func (r *Runner) ticks(n int) error {
 	every := r.FrameEvery
+	recording := r.Record != nil && !r.recPaused
+	if recording {
+		if r.recEvery > 0 {
+			every = r.recEvery
+		} else if every <= 0 {
+			every = 1
+		}
+	}
 	for n > 0 {
 		chunk := n
 		if every > 0 && chunk > every {
@@ -156,7 +174,11 @@ func (r *Runner) ticks(n int) error {
 		r.TickTime += time.Since(t)
 		r.tick += chunk
 		n -= chunk
-		if every > 0 {
+		if recording {
+			if err := r.record(); err != nil {
+				return err
+			}
+		} else if every > 0 {
 			if err := r.render(); err != nil {
 				return err
 			}
@@ -165,9 +187,25 @@ func (r *Runner) ticks(n int) error {
 	return nil
 }
 
+// record renders one kept frame and hands it to Record.
+func (r *Runner) record() error {
+	t := time.Now()
+	img, err := r.S.Frame(true)
+	r.FrameTime += time.Since(t)
+	r.FramesRun++
+	if err != nil {
+		return err
+	}
+	r.recordedAt = r.tick
+	return r.Record(img)
+}
+
 // render draws one discarded frame, so the game's Draw-side state (the
 // viewport FOV and audio read) follows the latest input.
 func (r *Runner) render() error {
+	if r.Record != nil && !r.recPaused && r.recordedAt == r.tick {
+		return nil // the recording already drew this tick
+	}
 	t := time.Now()
 	_, err := r.S.Frame(false)
 	r.FrameTime += time.Since(t)
@@ -304,6 +342,14 @@ func (r *Runner) step(st Step) error {
 		return r.S.Debug(st.Cmd)
 	case "relaunch":
 		return r.S.Relaunch()
+	case "record":
+		if st.On != nil {
+			r.recPaused = !*st.On
+		}
+		if st.has["every"] {
+			r.recEvery = st.Every
+		}
+		return nil
 	case "expect_exit":
 		// The key (if any) is pressed and never released: the guest is
 		// expected to be gone before a release could matter.
