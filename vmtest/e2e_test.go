@@ -47,6 +47,10 @@ func TestEndToEnd(t *testing.T) {
 		t.Errorf("frames %v, states %v", frames, states)
 	}
 
+	if _, err := os.Stat(filepath.Join(out, "sandbox", "guest")); !os.IsNotExist(err) {
+		t.Errorf("the guest binary is still in the sandbox after the run (err %v)", err)
+	}
+
 	check := exec.Command(bin, "check")
 	check.Dir = example
 	if b, err := check.CombinedOutput(); err != nil {

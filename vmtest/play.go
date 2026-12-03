@@ -79,6 +79,10 @@ func play(f runFlags, arg string, after func(Session) error) (*Result, error) {
 		return nil, fmt.Errorf("build guest (see %s): %w", guestLog.Name(), err)
 	}
 	dir.Logf("built guest in %d ms", time.Since(t).Milliseconds())
+	// The guest binary is tens of megabytes and every run builds its own,
+	// so it is removed once the run is over: kept, a few hundred runs fill
+	// the output directory with gigabytes of executables nobody reads.
+	defer os.Remove(bin)
 
 	frameEvery := script.Header.FrameEvery
 	if f.frameEvery >= 0 {

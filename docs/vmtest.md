@@ -151,7 +151,8 @@ are an error; every key is optional.
 
 The guest runs in `<out>/<script>/<label>/sandbox/` with the binary next to
 the linked files, so a game that loads `data/…` relative to its working
-directory finds them.
+directory finds them. The binary is removed when the run ends; the rest of
+the sandbox (the guest's saves and local config) is kept.
 
 ## Scripts
 
@@ -233,7 +234,7 @@ names, never new ops.
 | `guest.log` | The game's stdout and stderr; a panic here fails the run |
 | `result.json` | Pass or fail, the failing line, ticks, frames, timings, screen size, guest protocol and mlge versions |
 | `diff_<name>.png` | Written by `diff` into the B run: changed pixels in red over a dimmed copy |
-| `sandbox/` | The guest's working directory |
+| `sandbox/` | The guest's working directory, without the guest binary, which is removed when the run ends |
 
 `diff` pairs frames by name and prints each one's changed-pixel percentage
 (a pixel changes when any channel differs by more than `-tol`, default 8; a
